@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mod&Eng 3D Works | Satış & Kazanç Paneli</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            bg: '#0f0f11',
+                            panel: '#18181b',
+                            card: '#202024',
+                            border: '#2e2e34',
+                            orange: '#f97316',
+                            orangeHover: '#ea580c',
+                            orangeGlow: 'rgba(249, 115, 22, 0.15)',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0f0f11;
+            color: #f4f4f5;
+            font-family: 'Inter', sans-serif;
+        }
+        /* Özel Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #18181b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3f3f46;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #f97316;
+        }
+        /* Metalik kart efekti */
+        .industrial-card {
+            background: linear-gradient(145deg, #1c1c20 0%, #151518 100%);
+            border: 1px solid #2e2e34;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+        }
+        .industrial-card:hover {
+            border-color: #3f3f46;
+        }
+        /* Input odak efekti */
+        .input-dark {
+            background-color: #121215;
+            border: 1px solid #323238;
+            color: #f4f4f5;
+            transition: all 0.2s ease;
+        }
+        .input-dark:focus {
+            outline: none;
+            border-color: #f97316;
+            box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.2);
+        }
+        /* Toast animasyonu */
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .toast-animate {
+            animation: slideInRight 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-orange-500 selection:text-white">
+
+    <!-- Üst Menü / Header -->
+    <header class="sticky top-0 z-30 bg-[#141417]/90 backdrop-blur-md border-b border-brand-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <!-- Logo & Marka -->
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-orange-500 to-orange-700 flex items-center justify-center shadow-lg shadow-orange-500/20 border border-orange-400/30 shrink-0">
+                        <i class="fa-solid fa-cubes text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white flex items-center gap-2">
+                            Mod<span class="text-orange-500">&</span>Eng <span class="text-zinc-300 font-semibold text-lg sm:text-xl">3D Works</span>
+                        </h1>
+                        <p class="text-xs text-zinc-400 font-medium tracking-wide uppercase">
+                            <i class="fa-solid fa-microchip text-orange-500 mr-1"></i> M3D Satış & Kazanç Paneli
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Aksiyon Butonları -->
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                    <!-- OneDrive Bağlantı Durum Rozeti -->
+                    <span id="oneDriveStatusBadge" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-zinc-800/90 text-zinc-400 border border-zinc-700 flex items-center gap-1.5">
+                        <span id="oneDriveStatusDot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+                        <span id="oneDriveStatusText">Yerel Hafıza</span>
+                    </span>
+
+                    <!-- OneDrive Bağla Butonu -->
+                    <button onclick="openOneDriveMenu()" id="oneDriveBtn" class="px-3.5 py-2.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-500/40 text-sm font-medium transition flex items-center gap-2" title="OneDrive JSON dosyasını bağla veya oluştur">
+                        <i class="fa-solid fa-cloud"></i>
+                        <span class="hidden sm:inline">OneDrive Bağla</span>
+                    </button>
+
+                    <button onclick="openSettingsModal()" class="px-3.5 py-2.5 rounded-xl bg-zinc-800/80 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-sm font-medium transition flex items-center gap-2" title="Filament Birim Fiyatı ve Ayarlar">
+                        <i class="fa-solid fa-sliders text-orange-400"></i>
+                        <span class="hidden sm:inline">Ayarlar</span>
+                        <span id="headerFilamentBadge" class="text-[11px] bg-zinc-900 text-orange-400 px-2 py-0.5 rounded-md border border-zinc-700">600 ₺/kg</span>
+                    </button>
+                    
+                    <button onclick="exportToCSV()" class="px-3.5 py-2.5 rounded-xl bg-zinc-800/80 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-sm font-medium transition flex items-center gap-2" title="Excel Uyumlu CSV İndir">
+                        <i class="fa-solid fa-file-excel text-emerald-400"></i>
+                        <span class="hidden md:inline">Excel İndir</span>
+                    </button>
+
+                    <button onclick="openSaleModal()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-400 hover:to-orange-500 text-white text-sm font-semibold shadow-lg shadow-orange-500/25 transition flex items-center gap-2 active:scale-95">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Yeni Satış Ekle</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Ana İçerik -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <!-- KPI Özet Kartları -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <!-- Toplam Ciro -->
+            <div class="industrial-card rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden">
+                <div class="absolute -right-4 -top-4 w-20 h-20 bg-blue-500/10 rounded-full blur-xl"></div>
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Toplam Ciro</span>
+                    <div class="w-8 h-8 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center">
+                        <i class="fa-solid fa-wallet text-sm"></i>
+                    </div>
+                </div>
+                <div>
+                    <div id="kpiRevenue" class="text-2xl font-bold text-white tracking-tight">0 ₺</div>
+                    <p class="text-[11px] text-zinc-500 mt-1">Brüt satış toplamı</p>
+                </div>
+            </div>
+
+            <!-- Toplam Net Kâr -->
+            <div class="industrial-card rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden border-orange-500/30">
+                <div class="absolute -right-4 -top-4 w-24 h-24 bg-orange-500/15 rounded-full blur-xl"></div>
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-orange-400">Net Kâr</span>
+                    <div class="w-8 h-8 rounded-lg bg-orange-500/20 text-orange-400 flex items-center justify-center">
+                        <i class="fa-solid fa-arrow-trend-up text-sm"></i>
+                    </div>
+                </div>
+                <div>
+                    <div id="kpiNetProfit" class="text-2xl font-bold text-orange-400 tracking-tight">0 ₺</div>
+                    <p class="text-[11px] text-zinc-400 mt-1">Tüm giderler düşüldü</p>
+                </div>
+            </div>
+
+            <!-- Sipariş Sayısı -->
+            <div class="industrial-card rounded-2xl p-5 flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Toplam Satış</span>
+                    <div class="w-8 h-8 rounded-lg bg-purple-500/15 text-purple-400 flex items-center justify-center">
+                        <i class="fa-solid fa-box-open text-sm"></i>
+                    </div>
+                </div>
+                <div>
+                    <div id="kpiOrders" class="text-2xl font-bold text-white tracking-tight">0</div>
+                    <p id="kpiOrdersSub" class="text-[11px] text-zinc-500 mt-1">Kayıtlı sipariş adedi</p>
+                </div>
+            </div>
+
+            <!-- Ortalama Kâr Marjı -->
+            <div class="industrial-card rounded-2xl p-5 flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Kâr Marjı</span>
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+                        <i class="fa-solid fa-percent text-sm"></i>
+                    </div>
+                </div>
+                <div>
+                    <div id="kpiMargin" class="text-2xl font-bold text-emerald-400 tracking-tight">%0.0</div>
+                    <p class="text-[11px] text-zinc-500 mt-1">Ortalama net oran</p>
+                </div>
+            </div>
+
+            <!-- Harcanan Filament -->
+            <div class="industrial-card rounded-2xl p-5 flex flex-col justify-between sm:col-span-2 lg:col-span-1">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Harcanan Filament</span>
+                    <div class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center">
+                        <i class="fa-solid fa-ring text-sm"></i>
+                    </div>
+                </div>
+                <div>
+                    <div id="kpiFilament" class="text-2xl font-bold text-white tracking-tight">0 gr</div>
+                    <p id="kpiFilamentCost" class="text-[11px] text-zinc-500 mt-1">Maliyet: 0 ₺</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Grafikler Alanı -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Aylık Ciro & Net Kâr Bar Grafiği -->
+            <div class="industrial-card rounded-2xl p-5 lg:col-span-2 flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-base font-semibold text-white">Aylık Ciro & Net Kâr Analizi</h2>
+                        <p class="text-xs text-zinc-400">Aylara göre satış performansı karşılaştırması</p>
+                    </div>
+                    <span class="text-xs font-medium text-orange-400 bg-orange-500/10 px-2.5 py-1 rounded-full border border-orange-500/20">₺ Bazlı</span>
+                </div>
+                <div class="relative flex-1 min-h-[240px] w-full">
+                    <canvas id="monthlyChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Kanal Dağılımı Doughnut Grafiği -->
+            <div class="industrial-card rounded-2xl p-5 flex flex-col">
+                <div class="mb-4">
+                    <h2 class="text-base font-semibold text-white">Satış Kanalı Dağılımı</h2>
+                    <p class="text-xs text-zinc-400">Ciro bazında platform oranları</p>
+                </div>
+                <div class="relative flex-1 min-h-[220px] flex items-center justify-center">
+                    <canvas id="channelChart"></canvas>
+                </div>
+                <div id="channelLegend" class="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
+                    <!-- JS ile doldurulacak -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Satış Kayıtları Tablosu -->
+        <section class="industrial-card rounded-2xl overflow-hidden">
+            <!-- Tablo Üst Araç Çubuğu -->
+            <div class="p-5 border-b border-brand-border flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-list-check text-orange-500"></i> Satış ve Sipariş Kayıtları
+                    </h2>
+                    <p class="text-xs text-zinc-400 mt-0.5">Arama yapabilir, kanal veya duruma göre filtreleyebilirsin.</p>
+                </div>
+
+                <!-- Arama ve Filtreler -->
+                <div class="flex flex-col sm:flex-row gap-2.5 w-full md:w-auto">
+                    <div class="relative flex-1 sm:w-56">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 text-xs"></i>
+                        <input type="text" id="searchInput" oninput="renderApp()" placeholder="Ürün adı veya M3D kodu..." class="input-dark w-full rounded-xl pl-8 pr-3 py-2 text-sm">
+                    </div>
+
+                    <select id="filterChannel" onchange="renderApp()" class="input-dark rounded-xl px-3 py-2 text-sm">
+                        <option value="ALL">Tüm Kanallar</option>
+                        <option value="Dolap">Dolap</option>
+                        <option value="Instagram">Instagram</option>
+                        <option value="Elden / Diğer">Elden / Diğer</option>
+                    </select>
+
+                    <select id="filterStatus" onchange="renderApp()" class="input-dark rounded-xl px-3 py-2 text-sm">
+                        <option value="ALL">Tüm Durumlar</option>
+                        <option value="Tamamlandı">Tamamlandı</option>
+                        <option value="Kargoda">Kargoda</option>
+                        <option value="Hazırlanıyor">Hazırlanıyor</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Responsive Tablo -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-zinc-900/70 text-zinc-400 text-[11px] uppercase tracking-wider border-b border-brand-border">
+                            <th class="px-4 py-3.5 font-semibold">Tarih</th>
+                            <th class="px-4 py-3.5 font-semibold">Kod</th>
+                            <th class="px-4 py-3.5 font-semibold">Ürün Adı</th>
+                            <th class="px-4 py-3.5 font-semibold">Kanal</th>
+                            <th class="px-4 py-3.5 font-semibold text-right">Satış</th>
+                            <th class="px-4 py-3.5 font-semibold text-right">Giderler</th>
+                            <th class="px-4 py-3.5 font-semibold text-right">Net Kâr</th>
+                            <th class="px-4 py-3.5 font-semibold text-center">Durum</th>
+                            <th class="px-4 py-3.5 font-semibold text-center">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody id="salesTableBody" class="divide-y divide-brand-border/60 text-sm">
+                        <!-- JS ile doldurulacak -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Boş Durum Mesajı -->
+            <div id="emptyState" class="hidden py-12 px-4 text-center">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-zinc-800/80 flex items-center justify-center text-zinc-500 mb-3">
+                    <i class="fa-solid fa-box-archive text-2xl"></i>
+                </div>
+                <h3 class="text-sm font-semibold text-zinc-200">Kayıt bulunamadı</h3>
+                <p class="text-xs text-zinc-500 mt-1 max-w-xs mx-auto">Arama kriterlerini değiştirebilir veya sağ üstten yeni bir satış ekleyebilirsin.</p>
+            </div>
+        </section>
+
+        <!-- Alt Bilgi -->
+        <footer class="pt-2 pb-6 flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-500 gap-2">
+            <div>
+                <span class="font-semibold text-zinc-400">Mod&Eng 3D Works</span> — Tüm veriler tarayıcında (localStorage) güvenle saklanır.
+            </div>
+            <button onclick="openClearConfirmModal()" class="text-zinc-500 hover:text-red-400 transition flex items-center gap-1.5">
+                <i class="fa-solid fa-trash-can"></i> Tüm Verileri Sıfırla
+            </button>
+        </footer>
+    </main>
+
+    <!-- YENİ SATIŞ / DÜZENLEME MODALI -->
+    <div id="saleModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="industrial-card rounded-2xl w-full max-w-xl max-h-[92vh] overflow-y-auto border border-zinc-700 shadow-2xl">
+            <div class="sticky top-0 bg-[#1a1a1e] px-6 py-4 border-b border-brand-border flex items-center justify-between z-10">
+                <div>
+                    <h3 id="modalTitle" class="text-lg font-bold text-white">Yeni Satış Ekle</h3>
+                    <p class="text-xs text-zinc-400">Maliyetler ve net kâr otomatik hesaplanır.</p>
+                </div>
+                <button onclick="closeSaleModal()" class="w-8 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="saleForm" onsubmit="saveSale(event)" class="p-6 space-y-4">
+                <input type="hidden" id="editId">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1.5">Tarih *</label>
+                        <input type="date" id="saleDate" required class="input-dark w-full rounded-xl px-3 py-2.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1.5">Parça Kodu *</label>
+                        <input type="text" id="partCode" required placeholder="Örn: M3D-006" class="input-dark w-full rounded-xl px-3 py-2.5 text-sm uppercase">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-zinc-400 mb-1.5">Ürün Adı *</label>
+                    <input type="text" id="productName" required placeholder="Örn: John Deere 7930 Arka Çeki Demiri" class="input-dark w-full rounded-xl px-3 py-2.5 text-sm">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1.5">Satış Kanalı *</label>
+                        <select id="saleChannel" required class="input-dark w-full rounded-xl px-3 py-2.5 text-sm">
+                            <option value="Dolap">Dolap</option>
+                            <option value="Instagram">Instagram</option>
+                            <option value="Elden / Diğer">Elden / Diğer</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1.5">Sipariş Durumu *</label>
+                        <select id="saleStatus" required class="input-dark w-full rounded-xl px-3 py-2.5 text-sm">
+                            <option value="Tamamlandı">Tamamlandı</option>
+                            <option value="Kargoda">Kargoda</option>
+                            <option value="Hazırlanıyor">Hazırlanıyor</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Finansal Bilgiler -->
+                <div class="pt-2 border-t border-brand-border/70">
+                    <p class="text-xs font-semibold text-orange-400 uppercase tracking-wider mb-3">Gelir ve Gider Kalemleri</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1">Satış Fiyatı (₺) *</label>
+                            <input type="number" step="0.01" min="0" id="salePrice" required oninput="updateLivePreview()" placeholder="0" class="input-dark w-full rounded-xl px-3 py-2 text-sm font-semibold text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1">Komisyon (₺)</label>
+                            <input type="number" step="0.01" min="0" id="commission" value="0" oninput="updateLivePreview()" class="input-dark w-full rounded-xl px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1">Kargo Gideri (₺)</label>
+                            <input type="number" step="0.01" min="0" id="shippingCost" value="0" oninput="updateLivePreview()" class="input-dark w-full rounded-xl px-3 py-2 text-sm">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1">Harcanan Filament (gr)</label>
+                            <input type="number" step="1" min="0" id="filamentGrams" value="0" oninput="updateLivePreview()" class="input-dark w-full rounded-xl px-3 py-2 text-sm">
+                            <span id="filamentCalcHint" class="text-[11px] text-zinc-500 mt-1 block">Maliyet: 0.00 ₺</span>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1">Ekstra Gider (Elektrik/Kutu ₺)</label>
+                            <input type="number" step="0.01" min="0" id="extraCost" value="0" oninput="updateLivePreview()" class="input-dark w-full rounded-xl px-3 py-2 text-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Canlı Net Kâr Önizlemesi -->
+                <div class="rounded-xl bg-zinc-900/90 border border-zinc-700/80 p-4 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs text-zinc-400 block">Toplam Gider: <strong id="previewTotalCost" class="text-zinc-200">0.00 ₺</strong></span>
+                        <span class="text-[11px] text-zinc-500">Kâr Marjı: <strong id="previewMargin" class="text-zinc-300">%0.0</strong></span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[11px] uppercase tracking-wider text-zinc-400 block">Tahmini Net Kâr</span>
+                        <span id="previewNetProfit" class="text-xl font-extrabold text-orange-400">0.00 ₺</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeSaleModal()" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-medium transition">İptal</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold shadow-lg shadow-orange-500/20 transition">
+                        <i class="fa-solid fa-check mr-1.5"></i> Kaydet
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- AYARLAR MODALI -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="industrial-card rounded-2xl w-full max-w-md border border-zinc-700 shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-brand-border flex items-center justify-between">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-orange-500"></i> Panel Ayarları
+                </h3>
+                <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-300 mb-1.5">Varsayılan Filament Fiyatı (₺ / kg)</label>
+                    <input type="number" step="1" min="0" id="settingFilamentPrice" class="input-dark w-full rounded-xl px-3 py-2.5 text-sm font-semibold">
+                    <p class="text-[11px] text-zinc-500 mt-1.5">Bu değeri değiştirdiğinde tüm kayıtların filament maliyetleri güncel birim fiyata göre yeniden hesaplanır.</p>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-medium">Kapat</button>
+                    <button onclick="saveSettings()" class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold">Kaydet</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SİLME ONAY MODALI (alert/confirm yerine) -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="industrial-card rounded-2xl w-full max-w-sm border border-zinc-700 p-6 text-center shadow-2xl">
+            <div class="w-12 h-12 mx-auto rounded-full bg-red-500/15 text-red-400 flex items-center justify-center mb-3">
+                <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+            </div>
+            <h3 id="confirmTitle" class="text-base font-bold text-white mb-1">Emin misin?</h3>
+            <p id="confirmMessage" class="text-xs text-zinc-400 mb-5">Bu işlem geri alınamaz.</p>
+            <div class="flex items-center justify-center gap-3">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-medium">Vazgeç</button>
+                <button id="confirmActionBtn" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold">Evet, Sil</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ONEDRIVE BAĞLANTI MODALI -->
+    <div id="oneDriveModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="industrial-card rounded-2xl w-full max-w-md border border-zinc-700 shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-brand-border flex items-center justify-between">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-cloud text-blue-400"></i> OneDrive Dosya Bağlantısı
+                </h3>
+                <button onclick="closeOneDriveModal()" class="w-8 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-xs text-zinc-300 leading-relaxed">
+                    Verilerinin tarayıcı geçmişi temizlense bile silinmemesi için bilgisayarındaki <strong>OneDrive</strong> klasöründe bulunan tek bir <code class="text-orange-400 bg-zinc-900 px-1.5 py-0.5 rounded">modeng_veriler.json</code> dosyasına bağlanabilirsin.
+                </p>
+
+                <div class="grid grid-cols-1 gap-3">
+                    <button onclick="createOneDriveFile()" class="w-full px-4 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold transition flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20">
+                        <i class="fa-solid fa-file-circle-plus"></i> Yeni Dosya Oluştur (modeng_veriler.json)
+                    </button>
+                    <button onclick="openOneDriveFile()" class="w-full px-4 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-600 text-sm font-medium transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-folder-open text-orange-400"></i> Mevcut Dosyayı Seç ve Yükle
+                    </button>
+                </div>
+
+                <div id="connectedFileInfo" class="hidden rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3 text-xs text-emerald-300 flex items-center justify-between gap-2">
+                    <div class="truncate">
+                        <i class="fa-solid fa-circle-check mr-1.5"></i> Bağlı dosya: <strong id="connectedFileName">modeng_veriler.json</strong>
+                    </div>
+                    <button onclick="disconnectOneDrive()" class="text-red-400 hover:text-red-300 font-semibold shrink-0">Bağlantıyı Kes</button>
+                </div>
+
+                <p class="text-[11px] text-zinc-500">
+                    <i class="fa-solid fa-circle-info mr-1"></i> Google Chrome veya Microsoft Edge önerilir. Bağlandıktan sonra her ekleme/düzenleme/silme işlemi anında bu dosyaya yazılır.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bildirim (Toast) Alanı -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2"></div>
+
+    <!-- UYGULAMA JAVASCRIPT KODLARI -->
+    <script>
+        // LocalStorage Anahtarları
+        const STORAGE_KEY_SALES = 'modeng_3d_sales_v1';
+        const STORAGE_KEY_SETTINGS = 'modeng_3d_settings_v1';
+
+        // Varsayılan Örnek Veriler (Mod&Eng 3D Works - Bruder 1/16 Yedek Parça)
+        const DEFAULT_SALES = [
+            {
+                id: 's1',
+                date: '2026-10-12',
+                partCode: 'M3D-001',
+                productName: 'John Deere 7930 Arka Çeki Demiri',
+                channel: 'Dolap',
+                price: 380,
+                commission: 45,
+                shipping: 50,
+                filamentGrams: 65,
+                extraCost: 15,
+                status: 'Tamamlandı'
+            },
+            {
+                id: 's2',
+                date: '2026-10-28',
+                partCode: 'M3D-002',
+                productName: 'Bruder 1/16 Ön Ağırlık Seti',
+                channel: 'Instagram',
+                price: 450,
+                commission: 0,
+                shipping: 65,
+                filamentGrams: 120,
+                extraCost: 20,
+                status: 'Tamamlandı'
+            },
+            {
+                id: 's3',
+                date: '2026-11-15',
+                partCode: 'M3D-003',
+                productName: 'Fendt 1050 Ayna & Egzoz Takımı',
+                channel: 'Dolap',
+                price: 320,
+                commission: 38,
+                shipping: 48,
+                filamentGrams: 40,
+                extraCost: 12,
+                status: 'Tamamlandı'
+            },
+            {
+                id: 's4',
+                date: '2026-12-08',
+                partCode: 'M3D-004',
+                productName: 'Bruder Römork Kriko ve Pimi',
+                channel: 'Instagram',
+                price: 290,
+                commission: 0,
+                shipping: 60,
+                filamentGrams: 55,
+                extraCost: 15,
+                status: 'Kargoda'
+            },
+            {
+                id: 's5',
+                date: '2026-12-22',
+                partCode: 'M3D-005',
+                productName: 'John Deere 7930 Ön Bağlantı Aparatı',
+                channel: 'Elden / Diğer',
+                price: 400,
+                commission: 0,
+                shipping: 0,
+                filamentGrams: 85,
+                extraCost: 10,
+                status: 'Hazırlanıyor'
+            }
+        ];
+
+        // Uygulama Durumu (State)
+        let salesData = [];
+        let settings = { filamentPricePerKg: 600 };
+        let monthlyChartInstance = null;
+        let channelChartInstance = null;
+        let oneDriveFileHandle = null; // File System Access API dosya tutamacı
+
+        // Yardımcı: Para Formatlayıcı
+        function formatTRY(amount) {
+            return new Intl.NumberFormat('tr-TR', {
+                style: 'currency',
+                currency: 'TRY',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2
+            }).format(amount);
+        }
+
+        // Yardımcı: Toast Bildirimi
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const icon = type === 'success' ? 'fa-circle-check text-emerald-400' : 'fa-circle-info text-orange-400';
+            toast.className = 'toast-animate bg-zinc-900 border border-zinc-700 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm font-medium';
+            toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Verileri Yükle
+        function loadData() {
+            try {
+                const storedSettings = localStorage.getItem(STORAGE_KEY_SETTINGS);
+                if (storedSettings) {
+                    settings = JSON.parse(storedSettings);
+                }
+
+                const storedSales = localStorage.getItem(STORAGE_KEY_SALES);
+                if (storedSales) {
+                    salesData = JSON.parse(storedSales);
+                } else {
+                    salesData = [...DEFAULT_SALES];
+                    saveDataToStorage();
+                }
+            } catch (e) {
+                console.error('Veri yükleme hatası:', e);
+                salesData = [...DEFAULT_SALES];
+            }
+            document.getElementById('headerFilamentBadge').textContent = `${settings.filamentPricePerKg} ₺/kg`;
+        }
+
+        function saveDataToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_SALES, JSON.stringify(salesData));
+                localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+            } catch (e) {
+                console.error('Veri kaydetme hatası:', e);
+            }
+            // Eğer OneDrive JSON dosyası bağlıysa otomatik oraya da yaz
+            if (oneDriveFileHandle) {
+                syncToOneDriveFile();
+            }
+        }
+
+        // OneDrive Bağlantı Durumunu Güncelle
+        function updateOneDriveUI() {
+            const badge = document.getElementById('oneDriveStatusBadge');
+            const dot = document.getElementById('oneDriveStatusDot');
+            const text = document.getElementById('oneDriveStatusText');
+            const btn = document.getElementById('oneDriveBtn');
+            const infoBox = document.getElementById('connectedFileInfo');
+            const fileNameEl = document.getElementById('connectedFileName');
+
+            if (oneDriveFileHandle) {
+                badge.className = 'text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                text.textContent = 'Bağlı';
+                btn.className = 'px-3.5 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/40 text-sm font-medium transition flex items-center gap-2';
+                infoBox.classList.remove('hidden');
+                fileNameEl.textContent = oneDriveFileHandle.name || 'modeng_veriler.json';
+            } else {
+                badge.className = 'text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-zinc-800/90 text-zinc-400 border border-zinc-700 flex items-center gap-1.5';
+                dot.className = 'w-2 h-2 rounded-full bg-zinc-500';
+                text.textContent = 'Yerel Hafıza';
+                btn.className = 'px-3.5 py-2.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-500/40 text-sm font-medium transition flex items-center gap-2';
+                infoBox.classList.add('hidden');
+            }
+        }
+
+        function openOneDriveMenu() {
+            const modal = document.getElementById('oneDriveModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeOneDriveModal() {
+            const modal = document.getElementById('oneDriveModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Yeni modeng_veriler.json dosyası oluştur (OneDrive klasörü seçtir)
+        async function createOneDriveFile() {
+            if (!('showSaveFilePicker' in window)) {
+                showToast('Tarayıcın doğrudan dosya yazmayı desteklemiyor (Chrome/Edge kullan).', 'info');
+                return;
+            }
+            try {
+                oneDriveFileHandle = await window.showSaveFilePicker({
+                    suggestedName: 'modeng_veriler.json',
+                    types: [{
+                        description: 'JSON Veri Dosyası',
+                        accept: { 'application/json': ['.json'] }
+                    }]
+                });
+                await syncToOneDriveFile();
+                updateOneDriveUI();
+                closeOneDriveModal();
+                showToast('OneDrive dosyası oluşturuldu ve bağlandı!');
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    console.error(err);
+                    showToast('Dosya oluşturulurken hata oluştu.', 'info');
+                }
+            }
+        }
+
+        // Mevcut modeng_veriler.json dosyasını aç ve verileri yükle
+        async function openOneDriveFile() {
+            if (!('showOpenFilePicker' in window)) {
+                showToast('Tarayıcın doğrudan dosya okumayı desteklemiyor (Chrome/Edge kullan).', 'info');
+                return;
+            }
+            try {
+                const [handle] = await window.showOpenFilePicker({
+                    types: [{
+                        description: 'JSON Veri Dosyası',
+                        accept: { 'application/json': ['.json'] }
+                    }],
+                    multiple: false
+                });
+                const file = await handle.getFile();
+                const content = await file.text();
+                const parsed = JSON.parse(content);
+
+                if (Array.isArray(parsed.salesData)) {
+                    salesData = parsed.salesData;
+                }
+                if (parsed.settings && typeof parsed.settings.filamentPricePerKg === 'number') {
+                    settings = parsed.settings;
+                    document.getElementById('headerFilamentBadge').textContent = `${settings.filamentPricePerKg} ₺/kg`;
+                }
+
+                oneDriveFileHandle = handle;
+                localStorage.setItem(STORAGE_KEY_SALES, JSON.stringify(salesData));
+                localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+
+                updateOneDriveUI();
+                renderApp();
+                closeOneDriveModal();
+                showToast('OneDrive verileri başarıyla yüklendi ve bağlandı!');
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    console.error(err);
+                    showToast('Dosya okunamadı veya geçersiz JSON formatı.', 'info');
+                }
+            }
+        }
+
+        // Bağlı OneDrive dosyasına otomatik kaydet
+        async function syncToOneDriveFile() {
+            if (!oneDriveFileHandle) return;
+            try {
+                const writable = await oneDriveFileHandle.createWritable();
+                const payload = JSON.stringify({
+                    brand: 'Mod&Eng 3D Works',
+                    updatedAt: new Date().toISOString(),
+                    settings,
+                    salesData
+                }, null, 2);
+                await writable.write(payload);
+                await writable.close();
+            } catch (err) {
+                console.error('OneDrive senkronizasyon hatası:', err);
+                showToast('OneDrive dosyasına yazılamadı, izinleri kontrol et.', 'info');
+            }
+        }
+
+        function disconnectOneDrive() {
+            oneDriveFileHandle = null;
+            updateOneDriveUI();
+            closeOneDriveModal();
+            showToast('OneDrive bağlantısı kesildi. Yerel hafıza kullanılıyor.', 'info');
+        }
+
+        // Maliyet ve Kâr Hesaplayıcı
+        function calculateSaleMetrics(sale) {
+            const filamentCost = (Number(sale.filamentGrams) || 0) * (settings.filamentPricePerKg / 1000);
+            const totalCost = (Number(sale.commission) || 0) + (Number(sale.shipping) || 0) + filamentCost + (Number(sale.extraCost) || 0);
+            const price = Number(sale.price) || 0;
+            const netProfit = price - totalCost;
+            const margin = price > 0 ? (netProfit / price) * 100 : 0;
+            return { filamentCost, totalCost, netProfit, margin };
+        }
+
+        // Tüm Arayüzü Güncelle
+        function renderApp() {
+            const searchQuery = document.getElementById('searchInput').value.toLowerCase().trim();
+            const channelFilter = document.getElementById('filterChannel').value;
+            const statusFilter = document.getElementById('filterStatus').value;
+
+            // Filtrelenmiş Liste
+            const filtered = salesData.filter(s => {
+                const matchesSearch =
+                    s.productName.toLowerCase().includes(searchQuery) ||
+                    s.partCode.toLowerCase().includes(searchQuery) ||
+                    s.channel.toLowerCase().includes(searchQuery);
+                const matchesChannel = channelFilter === 'ALL' || s.channel === channelFilter;
+                const matchesStatus = statusFilter === 'ALL' || s.status === statusFilter;
+                return matchesSearch && matchesChannel && matchesStatus;
+            }).sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            // KPI Hesaplamaları (Tüm veriler üzerinden genel tablo)
+            let totalRevenue = 0;
+            let totalNetProfit = 0;
+            let totalFilament = 0;
+            let totalFilamentCost = 0;
+
+            salesData.forEach(s => {
+                const m = calculateSaleMetrics(s);
+                totalRevenue += Number(s.price) || 0;
+                totalNetProfit += m.netProfit;
+                totalFilament += Number(s.filamentGrams) || 0;
+                totalFilamentCost += m.filamentCost;
+            });
+
+            const avgMargin = totalRevenue > 0 ? (totalNetProfit / totalRevenue) * 100 : 0;
+
+            document.getElementById('kpiRevenue').textContent = formatTRY(totalRevenue);
+            document.getElementById('kpiNetProfit').textContent = formatTRY(totalNetProfit);
+            document.getElementById('kpiNetProfit').className = `text-2xl font-bold tracking-tight ${totalNetProfit >= 0 ? 'text-orange-400' : 'text-red-400'}`;
+            document.getElementById('kpiOrders').textContent = salesData.length;
+            document.getElementById('kpiMargin').textContent = `%${avgMargin.toFixed(1)}`;
+            document.getElementById('kpiFilament').textContent = `${totalFilament.toLocaleString('tr-TR')} gr`;
+            document.getElementById('kpiFilamentCost').textContent = `Maliyet: ${formatTRY(totalFilamentCost)}`;
+
+            // Tablo Gövdesini Doldur
+            const tbody = document.getElementById('salesTableBody');
+            const emptyState = document.getElementById('emptyState');
+            tbody.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                filtered.forEach(sale => {
+                    const m = calculateSaleMetrics(sale);
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-zinc-800/40 transition';
+
+                    // Kanal Badge Rengi
+                    let channelBadge = 'bg-zinc-700/60 text-zinc-200 border-zinc-600';
+                    if (sale.channel === 'Dolap') channelBadge = 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+                    if (sale.channel === 'Instagram') channelBadge = 'bg-pink-500/15 text-pink-400 border-pink-500/30';
+
+                    // Durum Badge Rengi
+                    let statusBadge = 'bg-zinc-700/60 text-zinc-300';
+                    if (sale.status === 'Tamamlandı') statusBadge = 'bg-emerald-500/15 text-emerald-400';
+                    if (sale.status === 'Kargoda') statusBadge = 'bg-blue-500/15 text-blue-400';
+                    if (sale.status === 'Hazırlanıyor') statusBadge = 'bg-amber-500/15 text-amber-400';
+
+                    // Tarih Formatı
+                    const formattedDate = new Date(sale.date).toLocaleDateString('tr-TR', { day: '2-digit', month: 'short', year: 'numeric' });
+
+                    tr.innerHTML = `
+                        <td class="px-4 py-3.5 text-xs text-zinc-400 whitespace-nowrap">${formattedDate}</td>
+                        <td class="px-4 py-3.5 whitespace-nowrap">
+                            <span class="font-mono text-xs font-semibold text-orange-400 bg-orange-500/10 border border-orange-500/20 px-2 py-0.5 rounded-md">${sale.partCode}</span>
+                        </td>
+                        <td class="px-4 py-3.5 font-medium text-zinc-100 min-w-[180px]">${sale.productName}</td>
+                        <td class="px-4 py-3.5 whitespace-nowrap">
+                            <span class="text-[11px] font-medium px-2.5 py-1 rounded-full border ${channelBadge}">${sale.channel}</span>
+                        </td>
+                        <td class="px-4 py-3.5 text-right font-semibold text-white whitespace-nowrap">${formatTRY(sale.price)}</td>
+                        <td class="px-4 py-3.5 text-right text-xs text-zinc-400 whitespace-nowrap" title="Komisyon: ${sale.commission}₺ | Kargo: ${sale.shipping}₺ | Filament: ${m.filamentCost.toFixed(1)}₺ | Ekstra: ${sale.extraCost}₺">
+                            -${formatTRY(m.totalCost)}
+                        </td>
+                        <td class="px-4 py-3.5 text-right font-bold whitespace-nowrap ${m.netProfit >= 0 ? 'text-emerald-400' : 'text-red-400'}">
+                            ${formatTRY(m.netProfit)}
+                        </td>
+                        <td class="px-4 py-3.5 text-center whitespace-nowrap">
+                            <span class="text-[11px] font-medium px-2.5 py-1 rounded-full ${statusBadge}">${sale.status}</span>
+                        </td>
+                        <td class="px-4 py-3.5 text-center whitespace-nowrap">
+                            <div class="flex items-center justify-center gap-1.5">
+                                <button onclick="openSaleModal('${sale.id}')" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-orange-500/20 text-zinc-400 hover:text-orange-400 transition flex items-center justify-center" title="Düzenle">
+                                    <i class="fa-solid fa-pen text-xs"></i>
+                                </button>
+                                <button onclick="requestDeleteSale('${sale.id}')" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-red-500/20 text-zinc-400 hover:text-red-400 transition flex items-center justify-center" title="Sil">
+                                    <i class="fa-solid fa-trash text-xs"></i>
+                                </button>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            renderCharts();
+        }
+
+        // Grafikleri Çiz
+        function renderCharts() {
+            // 1. Aylık Verileri Grupla
+            const monthlyMap = {};
+            salesData.forEach(s => {
+                const d = new Date(s.date);
+                const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+                if (!monthlyMap[key]) {
+                    monthlyMap[key] = { label: d.toLocaleDateString('tr-TR', { month: 'short', year: 'numeric' }), rev: 0, profit: 0 };
+                }
+                const m = calculateSaleMetrics(s);
+                monthlyMap[key].rev += Number(s.price) || 0;
+                monthlyMap[key].profit += m.netProfit;
+            });
+
+            const sortedKeys = Object.keys(monthlyMap).sort();
+            const labels = sortedKeys.map(k => monthlyMap[k].label);
+            const revData = sortedKeys.map(k => monthlyMap[k].rev);
+            const profitData = sortedKeys.map(k => monthlyMap[k].profit);
+
+            const ctxMonthly = document.getElementById('monthlyChart').getContext('2d');
+            if (monthlyChartInstance) monthlyChartInstance.destroy();
+
+            monthlyChartInstance = new Chart(ctxMonthly, {
+                type: 'bar',
+                data: {
+                    labels: labels.length ? labels : ['Veri Yok'],
+                    datasets: [
+                        {
+                            label: 'Ciro (₺)',
+                            data: revData.length ? revData : [0],
+                            backgroundColor: 'rgba(113, 113, 122, 0.55)',
+                            borderColor: '#a1a1aa',
+                            borderWidth: 1,
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Net Kâr (₺)',
+                            data: profitData.length ? profitData : [0],
+                            backgroundColor: 'rgba(249, 115, 22, 0.85)',
+                            borderColor: '#f97316',
+                            borderWidth: 1,
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#d4d4d8', font: { family: 'Inter', size: 12 } }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#a1a1aa' },
+                            grid: { display: false }
+                        },
+                        y: {
+                            ticks: { color: '#a1a1aa', callback: v => v + ' ₺' },
+                            grid: { color: 'rgba(63, 63, 70, 0.4)' }
+                        }
+                    }
+                }
+            });
+
+            // 2. Kanal Dağılımı Verileri
+            const channelTotals = { 'Dolap': 0, 'Instagram': 0, 'Elden / Diğer': 0 };
+            salesData.forEach(s => {
+                if (channelTotals[s.channel] !== undefined) {
+                    channelTotals[s.channel] += Number(s.price) || 0;
+                } else {
+                    channelTotals['Elden / Diğer'] += Number(s.price) || 0;
+                }
+            });
+
+            const ctxChannel = document.getElementById('channelChart').getContext('2d');
+            if (channelChartInstance) channelChartInstance.destroy();
+
+            channelChartInstance = new Chart(ctxChannel, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Dolap', 'Instagram', 'Diğer'],
+                    datasets: [{
+                        data: [channelTotals['Dolap'], channelTotals['Instagram'], channelTotals['Elden / Diğer']],
+                        backgroundColor: ['#10b981', '#ec4899', '#f97316'],
+                        borderColor: '#18181b',
+                        borderWidth: 3,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '68%',
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+
+            // Özel Kanal Alt Lejantı
+            document.getElementById('channelLegend').innerHTML = `
+                <div class="bg-zinc-900/70 rounded-lg p-2 border border-zinc-800">
+                    <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1"></span>
+                    <span class="text-zinc-400">Dolap</span>
+                    <div class="font-bold text-white mt-0.5">${formatTRY(channelTotals['Dolap'])}</div>
+                </div>
+                <div class="bg-zinc-900/70 rounded-lg p-2 border border-zinc-800">
+                    <span class="inline-block w-2 h-2 rounded-full bg-pink-500 mr-1"></span>
+                    <span class="text-zinc-400">Instagram</span>
+                    <div class="font-bold text-white mt-0.5">${formatTRY(channelTotals['Instagram'])}</div>
+                </div>
+                <div class="bg-zinc-900/70 rounded-lg p-2 border border-zinc-800">
+                    <span class="inline-block w-2 h-2 rounded-full bg-orange-500 mr-1"></span>
+                    <span class="text-zinc-400">Diğer</span>
+                    <div class="font-bold text-white mt-0.5">${formatTRY(channelTotals['Elden / Diğer'])}</div>
+                </div>
+            `;
+        }
+
+        // Modal İşlemleri: Yeni Satış / Düzenleme
+        function openSaleModal(editId = null) {
+            const modal = document.getElementById('saleModal');
+            const form = document.getElementById('saleForm');
+            form.reset();
+
+            if (editId) {
+                const sale = salesData.find(s => s.id === editId);
+                if (!sale) return;
+                document.getElementById('modalTitle').textContent = 'Satış Kaydını Düzenle';
+                document.getElementById('editId').value = sale.id;
+                document.getElementById('saleDate').value = sale.date;
+                document.getElementById('partCode').value = sale.partCode;
+                document.getElementById('productName').value = sale.productName;
+                document.getElementById('saleChannel').value = sale.channel;
+                document.getElementById('saleStatus').value = sale.status;
+                document.getElementById('salePrice').value = sale.price;
+                document.getElementById('commission').value = sale.commission;
+                document.getElementById('shippingCost').value = sale.shipping;
+                document.getElementById('filamentGrams').value = sale.filamentGrams;
+                document.getElementById('extraCost').value = sale.extraCost;
+            } else {
+                document.getElementById('modalTitle').textContent = 'Yeni Satış Ekle';
+                document.getElementById('editId').value = '';
+                document.getElementById('saleDate').value = new Date().toISOString().split('T')[0];
+                // Bir sonraki M3D kodunu öner
+                const nextNum = String(salesData.length + 1).padStart(3, '0');
+                document.getElementById('partCode').value = `M3D-${nextNum}`;
+                document.getElementById('commission').value = 0;
+                document.getElementById('shippingCost').value = 0;
+                document.getElementById('filamentGrams').value = 0;
+                document.getElementById('extraCost').value = 0;
+            }
+
+            updateLivePreview();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSaleModal() {
+            const modal = document.getElementById('saleModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function updateLivePreview() {
+            const tempSale = {
+                price: document.getElementById('salePrice').value,
+                commission: document.getElementById('commission').value,
+                shipping: document.getElementById('shippingCost').value,
+                filamentGrams: document.getElementById('filamentGrams').value,
+                extraCost: document.getElementById('extraCost').value
+            };
+            const m = calculateSaleMetrics(tempSale);
+            document.getElementById('filamentCalcHint').textContent = `Maliyet: ${m.filamentCost.toFixed(2)} ₺ (${settings.filamentPricePerKg} ₺/kg)`;
+            document.getElementById('previewTotalCost').textContent = `${m.totalCost.toFixed(2)} ₺`;
+            document.getElementById('previewMargin').textContent = `%${m.margin.toFixed(1)}`;
+            const netEl = document.getElementById('previewNetProfit');
+            netEl.textContent = `${m.netProfit.toFixed(2)} ₺`;
+            netEl.className = `text-xl font-extrabold ${m.netProfit >= 0 ? 'text-orange-400' : 'text-red-400'}`;
+        }
+
+        function saveSale(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editId').value;
+            const saleObj = {
+                id: editId || 's_' + Date.now(),
+                date: document.getElementById('saleDate').value,
+                partCode: document.getElementById('partCode').value.trim().toUpperCase(),
+                productName: document.getElementById('productName').value.trim(),
+                channel: document.getElementById('saleChannel').value,
+                status: document.getElementById('saleStatus').value,
+                price: parseFloat(document.getElementById('salePrice').value) || 0,
+                commission: parseFloat(document.getElementById('commission').value) || 0,
+                shipping: parseFloat(document.getElementById('shippingCost').value) || 0,
+                filamentGrams: parseFloat(document.getElementById('filamentGrams').value) || 0,
+                extraCost: parseFloat(document.getElementById('extraCost').value) || 0
+            };
+
+            if (editId) {
+                const idx = salesData.findIndex(s => s.id === editId);
+                if (idx !== -1) salesData[idx] = saleObj;
+                showToast('Satış kaydı güncellendi!');
+            } else {
+                salesData.push(saleObj);
+                showToast('Yeni satış başarıyla eklendi!');
+            }
+
+            saveDataToStorage();
+            closeSaleModal();
+            renderApp();
+        }
+
+        // Ayarlar Modalı
+        function openSettingsModal() {
+            document.getElementById('settingFilamentPrice').value = settings.filamentPricePerKg;
+            const modal = document.getElementById('settingsModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSettingsModal() {
+            const modal = document.getElementById('settingsModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveSettings() {
+            const val = parseFloat(document.getElementById('settingFilamentPrice').value);
+            if (!isNaN(val) && val >= 0) {
+                settings.filamentPricePerKg = val;
+                saveDataToStorage();
+                document.getElementById('headerFilamentBadge').textContent = `${val} ₺/kg`;
+                renderApp();
+                closeSettingsModal();
+                showToast('Filament birim fiyatı güncellendi!');
+            }
+        }
+
+        // Onay Modalı (Silme & Sıfırlama)
+        let pendingConfirmAction = null;
+
+        function requestDeleteSale(id) {
+            document.getElementById('confirmTitle').textContent = 'Kaydı Sil?';
+            document.getElementById('confirmMessage').textContent = 'Bu satış kaydı kalıcı olarak silinecek.';
+            pendingConfirmAction = () => {
+                salesData = salesData.filter(s => s.id !== id);
+                saveDataToStorage();
+                renderApp();
+                showToast('Kayıt silindi.', 'info');
+            };
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function openClearConfirmModal() {
+            document.getElementById('confirmTitle').textContent = 'Tüm Verileri Sıfırla?';
+            document.getElementById('confirmMessage').textContent = 'Tüm satış kayıtların silinecek. Yedek almadıysan geri getirilemez.';
+            pendingConfirmAction = () => {
+                salesData = [];
+                saveDataToStorage();
+                renderApp();
+                showToast('Tüm veriler temizlendi.', 'info');
+            };
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingConfirmAction = null;
+        }
+
+        document.getElementById('confirmActionBtn').addEventListener('click', () => {
+            if (typeof pendingConfirmAction === 'function') {
+                pendingConfirmAction();
+            }
+            closeConfirmModal();
+        });
+
+        // CSV Dışa Aktarma (Excel Uyumlu UTF-8 BOM)
+        function exportToCSV() {
+            if (salesData.length === 0) {
+                showToast('Dışa aktarılacak kayıt bulunmuyor.', 'info');
+                return;
+            }
+            const headers = ['Tarih', 'Parça Kodu', 'Ürün Adı', 'Kanal', 'Durum', 'Satış Fiyatı (TL)', 'Komisyon (TL)', 'Kargo (TL)', 'Filament (gr)', 'Filament Maliyeti (TL)', 'Ekstra Gider (TL)', 'Toplam Gider (TL)', 'Net Kâr (TL)'];
+            const rows = salesData.map(s => {
+                const m = calculateSaleMetrics(s);
+                return [
+                    s.date,
+                    s.partCode,
+                    `"${s.productName.replace(/"/g, '""')}"`,
+                    s.channel,
+                    s.status,
+                    s.price,
+                    s.commission,
+                    s.shipping,
+                    s.filamentGrams,
+                    m.filamentCost.toFixed(2),
+                    s.extraCost,
+                    m.totalCost.toFixed(2),
+                    m.netProfit.toFixed(2)
+                ].join(';');
+            });
+
+            const csvContent = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ModEng_3D_Satislar_${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Excel uyumlu CSV dosyası indirildi!');
+        }
+
+        // Başlangıçta Çalıştır
+        window.onload = function () {
+            loadData();
+            updateOneDriveUI();
+            renderApp();
+        };
+    </script>
+</body>
+</html>
